@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Life Saver Lite{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% macro todo_toggle(endpoint, id_name, item_id, label) %}
+<form method="POST" action="{{ url_for(endpoint, **{id_name: item_id}) }}" class="d-inline">
+    <input type="hidden" name="next" value="{{ url_for('dashboard.index') }}">
+    <button type="submit" class="btn btn-sm btn-outline-success" title="Mark done" aria-label="Mark “{{ label }}” done">
+        <i class="bi bi-check-lg"></i>
+    </button>
+</form>
+{% endmacro %}
+
+{% block content %}
+<div class="card hud-status-panel mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-cpu"></i> System Status</span>
+        <small class="text-muted">{{ today.strftime('%A, %B %d, %Y') }}</small>
+    </div>
+    <div class="card-body">
+        <div class="hud-status-core">
+            <div class="hud-level-badge-wrap">
+                <div class="hud-level-badge">
+                    <div class="hud-level-label">{{ status.title }} Level</div>
+                    <div class="hud-level-value">{{ status.level }}</div>
+                    <div class="hud-level-rank">Rank {{ status.rank }}</div>
+                    <div class="progress mt-2" title="{{ status.xp_in_level }}/{{ status.xp_per_level }} XP">
+                        <div class="progress-bar" style="width: {{ status.percent }}%;"></div>
+                    </div>
+                    <small class="text-muted d-block mt-1">{{ status.xp_per_level - status.xp_in_level }} XP → level {{ status.level + 1 }}</small>
+                    <small class="text-muted d-block">
+                        {% if status.next_rank %}Rank {{ status.next_rank[1] }} at level {{ status.next_rank[0] }}{% else %}Top rank reached{% endif %}
+                    </small>
+                </div>
+            </div>
+
+            <div class="hud-radar-panel">
+                <div class="hud-radar-caption">Life stats</div>
+                <svg class="hud-radar" viewBox="-30 -9 160 116" role="img"
+                     aria-label="Life stats: {% for s, v in stats.items() %}{{ s|upper }} {{ v }}{{ ', ' if not loop.last }}{% endfor %}">
+                    {% for ring in radar.rings %}<polygon class="hud-radar-grid" points="{{ ring }}"></polygon>{% endfor %}
+                    {% for a in radar.labels %}<line class="hud-radar-axis" x1="50" y1="50" x2="{{ a.ax }}" y2="{{ a.ay }}"></line>{% endfor %}
+                    <polygon class="hud-radar-shape" points="{{ radar.shape }}"></polygon>
+                    {% for a in radar.labels %}<text class="hud-radar-label" x="{{ a.x }}" y="{{ a.y }}" text-anchor="{{ a.anchor }}">{{ a.text }}</text>{% endfor %}
+                </svg>
+                <div class="hud-radar-values">
+                    {% for a in radar.labels %}
+                    <div title="{{ stat_names[a.key] }}"><span>{{ a.text }}</span><strong>{{ stats[a.key] }}</strong></div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        {% if recent %}
+        <div class="hud-recent-xp mt-3">
+            <span class="hud-recent-label"><i class="bi bi-lightning-charge"></i> Latest XP</span>
+            {% for a in recent %}
+            <span class="xp-chip" title="{{ stat_names[a.stat] }}">
+                <b>+{{ a.xp }}</b> {{ a.source_name[:42] }}{% if a.source_name|length > 42 %}…{% endif %}
+                <em>{{ a.stat|upper }}</em>
+            </span>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="hud-mission-stats mt-3">
+            <div class="hud-mini-stat"><span>Due today</span><strong>{{ today_tasks|length + today_todos|length }}</strong></div>
+            <div class="hud-mini-stat"><span>Open tasks</span><strong>{{ open_task_count }}</strong></div>
+            <div class="hud-mini-stat"><span>Courses</span><strong>{{ course_count }}</strong></div>
+            <div class="hud-mini-stat"><span>Total XP</span><strong>{{ status.total_xp }}</strong></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-brightness-high"></i> Today</div>
+            <div class="card-body">
+                {% if not today_tasks and not today_todos %}
+                <p class="text-muted mb-3">Nothing due today.</p>
+                {% endif %}
+                <ul class="list-unstyled mb-3">
+                    {% for t in today_tasks %}
+                    <li class="d-flex align-items-center gap-2 mb-2">
+                        {{ todo_toggle('tasks.toggle', 'task_id', t.id, t.task) }}
+                        <span>{{ t.task }}</span>
+                        {% if t.overdue %}<span class="badge bg-danger">overdue</span>{% endif %}
+                    </li>
+                    {% endfor %}
+                    {% for t in today_todos %}
+                    <li class="d-flex align-items-center gap-2 mb-2">
+                        {{ todo_toggle('courses.toggle_todo', 'todo_id', t.id, t.task) }}
+                        <span>{{ t.task }}</span>
+                        <span class="badge" style="background: {{ t.course.color }};">{{ t.course.code or t.course.name }}</span>
+                        {% if t.due_date < today %}<span class="badge bg-danger">overdue</span>{% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                <form method="POST" action="{{ url_for('tasks.add') }}" class="d-flex gap-2">
+                    <input type="hidden" name="next" value="{{ url_for('dashboard.index') }}">
+                    <input type="hidden" name="due_date" value="{{ today.isoformat() }}">
+                    <input type="text" name="task" class="form-control" placeholder="Add a task for today" aria-label="New task for today" required>
+                    <button type="submit" class="btn btn-accent text-nowrap"><i class="bi bi-plus-lg"></i> Add</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-calendar-event"></i> Next {{ soon_days }} days</div>
+            <div class="card-body">
+                {% if upcoming %}
+                <ul class="list-unstyled mb-0">
+                    {% for item in upcoming %}
+                    <li class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                        <span>
+                            <span class="badge {{ 'bg-warning text-dark' if item.kind == 'Exam' else 'bg-info text-dark' }}">{{ item.kind }}</span>
+                            <a href="{{ url_for('courses.detail', course_id=item.course.id) }}">{{ item.title }}</a>
+                            <small class="text-muted">· {{ item.course.code or item.course.name }}</small>
+                        </span>
+                        <small class="text-nowrap">{{ item.when.strftime('%a %d %b') }}</small>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-muted mb-0">No assignments or exams in the next {{ soon_days }} days.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

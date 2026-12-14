@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "life-saver-lite"
+version = "0.1.0"
+description = "A small planner for courses and tasks that earns XP."
+requires-python = ">=3.10"
+dependencies = [
+    "Flask",
+    "Flask-SQLAlchemy",
+]
+
+[project.scripts]
+life-saver-lite = "life_saver_lite.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+life_saver_lite = ["templates/**/*.html", "static/**/*", "vendor/**/*"]

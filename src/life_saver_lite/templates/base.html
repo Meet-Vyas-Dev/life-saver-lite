@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Life Saver Lite{% endblock %}</title>
+    <link href="{{ url_for('bootstrap_vendor', filename='css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.2/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet">
+    <link href="{{ url_for('bootstrap_vendor', filename='css/solo-leveling-theme.css') }}" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+<body
+    data-blueprint="{{ request.blueprint or 'root' }}"
+    data-endpoint="{{ request.endpoint or '' }}"
+    data-page-profile="{{ 'intense' if request.blueprint == 'dashboard' else 'standard' }}"
+>
+    <div id="solo-page-loader" class="solo-page-loader" aria-hidden="true">
+        <div class="solo-loader-core">
+            <div class="solo-loader-ring"></div>
+            <div class="solo-loader-pulse"></div>
+            <div class="solo-loader-text">System Sync...</div>
+        </div>
+    </div>
+
+    <nav id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <h4><i class="bi bi-rocket-takeoff"></i> Life Saver</h4>
+        </div>
+        <ul class="sidebar-nav">
+            <li class="{{ 'active' if request.blueprint == 'dashboard' }}">
+                <a href="{{ url_for('dashboard.index') }}"><i class="bi bi-speedometer2"></i> Dashboard</a>
+            </li>
+            <li class="{{ 'active' if request.blueprint == 'tasks' }}">
+                <a href="{{ url_for('tasks.index') }}"><i class="bi bi-list-task"></i> Tasks</a>
+            </li>
+            <li class="{{ 'active' if request.blueprint == 'courses' }}">
+                <a href="{{ url_for('courses.index') }}"><i class="bi bi-mortarboard"></i> Courses</a>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <small class="text-muted">Life Saver Lite {{ app_version }}</small>
+        </div>
+    </nav>
+
+    <main id="main-content" class="main-content">
+        <div class="top-bar">
+            <button class="btn btn-sm btn-outline-secondary d-md-none" onclick="toggleSidebar()" aria-label="Toggle menu">
+                <i class="bi bi-list"></i>
+            </button>
+            <div class="top-bar-title">
+                <h5 class="mb-0">{% block page_title %}Dashboard{% endblock %}</h5>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <label class="solo-control-label d-none d-md-inline" for="solo-intensity-control">FX</label>
+                <select id="solo-intensity-control" class="form-select form-select-sm w-auto" aria-label="Animation intensity">
+                    <option value="calm">Calm</option>
+                    <option value="standard" selected>Standard</option>
+                    <option value="intense">Intense</option>
+                </select>
+                <span class="text-muted d-none d-md-inline"><i class="bi bi-clock"></i> <span id="current-time"></span></span>
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% set alerts = messages | rejectattr(0, 'equalto', 'xp') | list %}
+        {% if alerts %}
+        <div class="container-fluid mt-2">
+            {% for category, message in alerts %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {# XP pop-ups: "<xp>|<label>" messages are shown by the theme's soloXpToast() #}
+        <script>
+            window.pendingXp = [{% for category, message in messages if category == 'xp' %}{{ message.split('|', 1) | tojson }},{% endfor %}];
+        </script>
+        {% endwith %}
+
+        <div class="content-area">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <script src="{{ url_for('bootstrap_vendor', filename='js/bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ url_for('bootstrap_vendor', filename='js/solo-leveling-theme.js') }}"></script>
+    <script>
+        function updateTime() {
+            document.getElementById('current-time').textContent = new Date().toLocaleString('en-US', {
+                weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+        }
+        updateTime();
+        setInterval(updateTime, 60000);
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('show');
+        }
+
+        (window.pendingXp || []).forEach(function (item) {
+            if (window.soloXpToast) { window.soloXpToast(item[0], item[1]); }
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

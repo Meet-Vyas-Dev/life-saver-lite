@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Tasks - Life Saver Lite{% endblock %}
+{% block page_title %}Tasks{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header"><i class="bi bi-plus-circle"></i> New task</div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('tasks.add') }}" class="row g-2 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label" for="task">Task</label>
+                <input type="text" id="task" name="task" class="form-control" placeholder="e.g. Write the lab report" required autofocus>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="due_date">Due</label>
+                <input type="date" id="due_date" name="due_date" class="form-control">
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label" for="priority">Priority</label>
+                <select id="priority" name="priority" class="form-select">
+                    {% for p in priorities %}<option value="{{ p }}" {{ 'selected' if p == 'medium' }}>{{ p|capitalize }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-1 d-grid">
+                <button type="submit" class="btn btn-accent">Add</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header"><i class="bi bi-list-task"></i> To do ({{ open_tasks|length }})</div>
+    <div class="card-body">
+        {% if not open_tasks %}
+        <p class="text-muted mb-0">All done. Add a task above.</p>
+        {% endif %}
+        <ul class="list-unstyled mb-0">
+            {% for t in open_tasks %}
+            <li class="d-flex align-items-center gap-2 mb-2">
+                <form method="POST" action="{{ url_for('tasks.toggle', task_id=t.id) }}">
+                    <button type="submit" class="btn btn-sm btn-outline-success" aria-label="Mark “{{ t.task }}” done"><i class="bi bi-check-lg"></i></button>
+                </form>
+                <span class="flex-grow-1">
+                    {{ t.task }}
+                    {% if t.priority == 'high' %}<span class="badge bg-danger">high</span>{% elif t.priority == 'low' %}<span class="badge bg-secondary">low</span>{% endif %}
+                </span>
+                {% if t.due_date %}
+                <small class="{{ 'text-danger' if t.overdue else 'text-muted' }} text-nowrap">{{ t.due_date.strftime('%a %d %b') }}</small>
+                {% endif %}
+                <form method="POST" action="{{ url_for('tasks.delete', task_id=t.id) }}" onsubmit="return confirm('Delete this task?');">
+                    <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Delete “{{ t.task }}”"><i class="bi bi-trash"></i></button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+{% if done %}
+<div class="card">
+    <div class="card-header"><i class="bi bi-check2-all"></i> Recently done</div>
+    <div class="card-body">
+        <ul class="list-unstyled mb-0">
+            {% for t in done %}
+            <li class="d-flex align-items-center gap-2 mb-2 text-muted">
+                <form method="POST" action="{{ url_for('tasks.toggle', task_id=t.id) }}">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Mark not done" aria-label="Mark “{{ t.task }}” not done"><i class="bi bi-arrow-counterclockwise"></i></button>
+                </form>
+                <s>{{ t.task }}</s>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
