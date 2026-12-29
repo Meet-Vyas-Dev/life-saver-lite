@@ -36,4 +36,5 @@ everything in detail.
    :caption: Contents
 
    usage
+   example
    api
