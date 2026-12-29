@@ -141,6 +141,24 @@ uv remove <package>       # remove a dependency
 These commands update `pyproject.toml` and `uv.lock`. Commit both files
 together.
 
+### Building the documentation
+
+The documentation is built with [Sphinx](https://www.sphinx-doc.org/). The
+worked example runs its code during the build, so register the notebook kernel
+once in each new `.venv` first:
+
+```bash
+uv run python -m ipykernel install --sys-prefix --name life-saver-lite-docs
+```
+
+Then build the site:
+
+```bash
+uv run sphinx-build -W docs docs/_build/html
+```
+
+Open `docs/_build/html/index.html` in your browser. `-W` turns warnings into
+errors, so a broken page or example fails the build.
 ## License
 
 Life Saver Lite is released under the [MIT License](LICENSE). It bundles

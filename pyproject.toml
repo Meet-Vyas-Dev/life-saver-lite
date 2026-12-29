@@ -26,6 +26,8 @@ life_saver_lite = ["templates/**/*.html", "static/**/*", "vendor/**/*"]
 [dependency-groups]
 dev = [
     "furo>=2025.12.19",
+    "ipykernel>=7.3.0",
+    "myst-nb>=1.4.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.8",
