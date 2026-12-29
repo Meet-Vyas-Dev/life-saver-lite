@@ -12,6 +12,16 @@ tasks_bp = Blueprint("tasks", __name__)
 
 @tasks_bp.route("/")
 def index():
+    """Show the task list.
+
+    Route: ``GET /tasks/``.
+
+    Open tasks come first, sorted by due date (tasks without one last) and
+    then by priority, followed by the 20 most recently completed tasks.
+
+    Returns:
+        str: The rendered ``tasks/index.html`` page.
+    """
     open_tasks = Task.query.filter_by(completed=False).all()
     # Overdue and dated tasks first (soonest first), then undated ones.
     open_tasks.sort(key=lambda t: (t.due_date is None, t.due_date or 0, PRIORITIES.index(t.priority or "medium")))
@@ -21,6 +31,18 @@ def index():
 
 @tasks_bp.route("/add", methods=["POST"])
 def add():
+    """Add a task from the submitted form.
+
+    Route: ``POST /tasks/add``.
+
+    Form fields: ``task`` (required), ``due_date``, ``priority``, ``notes``,
+    and ``next`` (where to go afterwards, see
+    :func:`~life_saver_lite.routes.back_to`). Shows a warning if ``task`` is
+    empty.
+
+    Returns:
+        flask.Response: A redirect to ``next``, or to the task list.
+    """
     text = (request.form.get("task") or "").strip()
     if not text:
         flash("Write what the task is.", "warning")
@@ -39,6 +61,24 @@ def add():
 
 @tasks_bp.route("/<int:task_id>/toggle", methods=["POST"])
 def toggle(task_id):
+    """Mark a task as done or not done.
+
+    Route: ``POST /tasks/<task_id>/toggle``.
+
+    Completing a task earns XP and shows the "+N XP" pop-up. Marking it as
+    not done removes the XP again.
+
+    Args:
+        task_id (int): The task's ``id``.
+
+    Returns:
+        flask.Response: A redirect to the form's ``next`` field, or to the
+        task list.
+
+    Raises:
+        werkzeug.exceptions.NotFound: If there is no such task (shown as a
+            404 page).
+    """
     task = db.get_or_404(Task, task_id)
     change = set_completed("task", task, not task.completed)
     db.session.commit()
@@ -48,6 +88,20 @@ def toggle(task_id):
 
 @tasks_bp.route("/<int:task_id>/delete", methods=["POST"])
 def delete(task_id):
+    """Delete a task and its XP.
+
+    Route: ``POST /tasks/<task_id>/delete``.
+
+    Args:
+        task_id (int): The task's ``id``.
+
+    Returns:
+        flask.Response: A redirect to the task list.
+
+    Raises:
+        werkzeug.exceptions.NotFound: If there is no such task (shown as a
+            404 page).
+    """
     task = db.get_or_404(Task, task_id)
     drop_award("task", task.id)
     db.session.delete(task)

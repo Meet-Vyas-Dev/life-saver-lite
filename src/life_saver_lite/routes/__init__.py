@@ -4,7 +4,22 @@ from datetime import date
 
 
 def parse_date(raw):
-    """'2026-11-20' -> date, or None for an empty/invalid value."""
+    """Read a date from a form field.
+
+    Args:
+        raw (str | None): Date in ISO format, such as ``"2026-11-20"``.
+            Spaces around it are ignored.
+
+    Returns:
+        datetime.date | None: The date, or None if ``raw`` is empty, missing
+        or not a valid date.
+
+    Example:
+        >>> parse_date("2026-11-20")
+        datetime.date(2026, 11, 20)
+        >>> parse_date("tomorrow") is None
+        True
+    """
     try:
         return date.fromisoformat((raw or "").strip())
     except ValueError:
@@ -12,6 +27,22 @@ def parse_date(raw):
 
 
 def parse_priority(raw):
+    """Read a priority from a form field.
+
+    Args:
+        raw (str | None): The submitted value. Upper or lower case and spaces
+            around it are ignored.
+
+    Returns:
+        str: ``"high"``, ``"medium"`` or ``"low"``. Any other value gives
+        ``"medium"``.
+
+    Example:
+        >>> parse_priority(" HIGH ")
+        'high'
+        >>> parse_priority("urgent")
+        'medium'
+    """
     from life_saver_lite.models import PRIORITIES
 
     raw = (raw or "").strip().lower()
@@ -19,7 +50,17 @@ def parse_priority(raw):
 
 
 def xp_flash(change, label):
-    """Show a '+12 XP' pop-up on the next page (see base.html)."""
+    """Queue a "+N XP" pop-up for the next page.
+
+    The message is stored as ``"<change>|<label>"`` in the ``"xp"`` message
+    category, and ``base.html`` passes it to the theme's pop-up. Nothing is
+    shown unless ``change`` is positive. Needs a request context.
+
+    Args:
+        change (int): XP change, as returned by
+            :func:`~life_saver_lite.gamification.set_completed`.
+        label (str): Name of the completed item, shown in the pop-up.
+    """
     from flask import flash
 
     if change > 0:
@@ -27,8 +68,19 @@ def xp_flash(change, label):
 
 
 def back_to(default):
-    """Where to go after a form: the form's `next` field if it's a page on
-    this site, otherwise `default`. Never follows links to other sites."""
+    """Redirect after a form back to the page the user came from.
+
+    Uses the form's ``next`` field if it is a path on this site: it starts
+    with a single ``/`` and contains no backslash. Anything else, including
+    links to other sites, is replaced by ``default``. This prevents open
+    redirects. Needs a request context.
+
+    Args:
+        default (str): URL to use when ``next`` is missing or not safe.
+
+    Returns:
+        flask.Response: A redirect response.
+    """
     from flask import redirect, request
 
     target = request.form.get("next") or ""
