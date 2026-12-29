@@ -14,6 +14,17 @@ SOON_DAYS = 14
 
 @dashboard_bp.route("/")
 def index():
+    """Show the dashboard.
+
+    Route: ``GET /``.
+
+    Shows the level badge, the life-stats radar, recent XP, open tasks and
+    course to-dos that are due today or overdue, and assignments and exams
+    in the next ``SOON_DAYS`` days.
+
+    Returns:
+        str: The rendered ``dashboard.html`` page.
+    """
     today = date.today()
     soon = today + timedelta(days=SOON_DAYS)
 

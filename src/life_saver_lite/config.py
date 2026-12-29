@@ -11,7 +11,15 @@ from pathlib import Path
 
 
 def data_dir():
-    """Folder for the database and the secret key."""
+    """Return the folder that holds the database and the secret key.
+
+    The folder is the ``LIFE_SAVER_LITE_DATA_DIR`` environment variable if it
+    is set (``~`` is expanded), otherwise ``~/.life_saver_lite``. It is
+    created if it does not exist.
+
+    Returns:
+        pathlib.Path: Absolute path of the folder.
+    """
     configured = os.environ.get("LIFE_SAVER_LITE_DATA_DIR", "").strip()
     folder = Path(configured).expanduser() if configured else Path.home() / ".life_saver_lite"
     folder = folder.resolve()
@@ -20,9 +28,18 @@ def data_dir():
 
 
 def secret_key(folder):
-    """A random key that signs the session cookie (used for flash messages).
+    """Return the secret key that signs the session cookie.
 
-    It's created once and saved next to the database, so it survives restarts.
+    Flask needs the key to show messages such as "Course added". It is
+    created once as 64 random hexadecimal characters and saved in the file
+    ``secret_key`` inside ``folder``, so it stays the same after a restart.
+
+    Args:
+        folder (pathlib.Path): Folder to read the key from, or to save a new
+            key in. Usually :func:`data_dir`.
+
+    Returns:
+        str: The key.
     """
     key_file = folder / "secret_key"
     if key_file.is_file():
@@ -33,6 +50,16 @@ def secret_key(folder):
 
 
 def default_config():
+    """Return the settings used when the app runs normally.
+
+    If the ``SECRET_KEY`` environment variable is set, it replaces the saved
+    key from :func:`secret_key`.
+
+    Returns:
+        dict: Flask settings: ``SECRET_KEY``, ``SQLALCHEMY_DATABASE_URI`` (the
+        SQLite file ``life_saver_lite.db`` in :func:`data_dir`) and
+        ``SQLALCHEMY_TRACK_MODIFICATIONS``.
+    """
     folder = data_dir()
     return {
         "SECRET_KEY": os.environ.get("SECRET_KEY") or secret_key(folder),
