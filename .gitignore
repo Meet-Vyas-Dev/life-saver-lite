@@ -25,6 +25,7 @@ htmlcov/
 
 # Docs build
 site/
+docs/_build/
 
 # Local configuration and data — never commit these
 .env
